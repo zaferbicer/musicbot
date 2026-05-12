@@ -1,17 +1,17 @@
-# Telegram Integration Plan
+# Telegram Integration
 
-## Goal
-Add a Telegram control surface for the existing MusicBot so users can search, queue, skip, and inspect playback from Telegram while Discord remains the playback backend.
+## Status
+MusicBot now includes an optional Telegram long-polling control surface. Discord remains the playback backend, while Telegram can inspect status and control the active Discord player when enabled.
 
 ## Scope
-- **In scope:** Telegram bot commands, auth mapping, queue/playback control endpoints, operational setup.
-- **Out of scope (phase 1):** Native Telegram voice playback, advanced inline UI, payment features.
+- **In scope:** Telegram bot commands, chat/user allowlists, queue inspection, now-playing status, and basic playback controls.
+- **Out of scope:** Native Telegram voice playback, advanced inline UI, payment features.
 
-## Architecture (Phase 1)
+## Architecture
 1. **Telegram Adapter Layer**
-   - New module: `musicbot/telegram_adapter.py`.
-   - Runs an async Telegram client (e.g., `python-telegram-bot` v20+ or `aiogram`) in the bot process.
-   - Converts Telegram commands into internal MusicBot actions.
+   - Module: `musicbot/telegram.py`.
+   - Uses Telegram Bot API long polling through the existing `aiohttp` session.
+   - Converts Telegram commands into internal MusicBot player and playlist actions.
 
 2. **Command-to-Action Bridge**
    - Reuse existing queue/player APIs from `bot.py` and `player.py`.
@@ -32,39 +32,32 @@ Add a Telegram control surface for the existing MusicBot so users can search, qu
      - bot token
      - allowed chat IDs
      - admin user IDs
-     - rate-limit values
+     - default Discord guild/voice channel IDs
+     - poll timeout
 
 ## Command Set (MVP)
-- `/start` - help + status
+- `/start` - help
 - `/play <query|url>` - queue track/playlist
 - `/queue` - show current queue
 - `/np` - now playing
-- `/skip` - vote/admin skip
+- `/skip` - admin skip
 - `/pause` and `/resume`
 - `/stop` - stop playback and clear queue (admin)
 - `/help`
 
-## Delivery Plan
+## Delivery Notes
 
-### Milestone 1 - Foundations
-- Add Telegram dependency and config parsing.
-- Implement adapter bootstrap and lifecycle hooks in startup/shutdown.
-- Add logging namespace and structured command tracing.
+### Implemented
+- Config parsing for `[Telegram]` options.
+- Startup/shutdown lifecycle hooks.
+- `/start`, `/help`, `/np`, `/status`, `/queue`, `/play`, `/pause`, `/resume`, `/skip`, and `/stop`.
+- Chat allowlist and optional admin-user gating.
+- Retry/backoff for polling failures.
 
-### Milestone 2 - Read-Only Commands
-- Implement `/start`, `/help`, `/np`, `/queue`.
-- Permission checks + chat allowlist enforcement.
-- Add unit tests for parsing and auth gate behavior.
-
-### Milestone 3 - Playback Control
-- Implement `/play`, `/skip`, `/pause`, `/resume`, `/stop`.
-- Add cooldown/rate-limit middleware per user/chat.
-- Add robust user-facing error messages for unavailable voice sessions.
-
-### Milestone 4 - Hardening & Docs
-- Retry/backoff for Telegram API failures.
-- Graceful degradation when Telegram is disconnected.
-- Documentation updates (setup, security guidance, command reference).
+### Remaining hardening
+- Add focused unit tests for Telegram command dispatch.
+- Add rate-limit middleware per user/chat if the bot is exposed to large groups.
+- Add inline keyboard controls for common playback actions.
 
 ## Risks & Mitigations
 - **Concurrency between Telegram and Discord commands**
@@ -74,8 +67,17 @@ Add a Telegram control surface for the existing MusicBot so users can search, qu
 - **Command abuse in public groups**
   - Mitigation: allowlist + admin-only controls + rate limits.
 
+## Setup
+1. Create a Telegram bot with BotFather.
+2. Copy `config/example_options.ini` to `config/options.ini` if needed.
+3. Set `[Telegram] > Enabled = yes`.
+4. Set `[Telegram] > Token`, or export `MUSICBOT_TELEGRAM_TOKEN`.
+5. Set `AllowedChatIDs` and, for safer write access, `AdminUserIDs`.
+6. If multiple Discord players may be active, set `DefaultGuildID`.
+7. If `/play` should auto-join a Discord voice channel, set `DefaultVoiceChannelID`.
+
 ## Acceptance Criteria
-- Telegram-enabled instance can control active playback end-to-end with MVP commands.
+- Telegram-enabled instance can inspect and control active playback with MVP commands.
 - Unauthorized chats/users are blocked with clear responses.
 - Bot remains fully functional when Telegram integration is disabled.
 - Startup fails fast with actionable config errors when Telegram is enabled but misconfigured.
