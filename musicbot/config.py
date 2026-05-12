@@ -163,6 +163,63 @@ class Config:
             editable=False,
         )
 
+        self.telegram_enabled: bool = self.register.init_option(
+            section="Telegram",
+            option="Enabled",
+            dest="telegram_enabled",
+            default=ConfigDefaults.telegram_enabled,
+            getter="getboolean",
+            comment="Enable Telegram long-polling command control for MusicBot.",
+        )
+        self.telegram_token: str = self.register.init_option(
+            section="Telegram",
+            option="Token",
+            dest="telegram_token",
+            default=ConfigDefaults.telegram_token,
+            comment="Telegram bot token from BotFather. Can also be supplied with MUSICBOT_TELEGRAM_TOKEN.",
+            editable=False,
+        )
+        self.telegram_allowed_chat_ids: Set[int] = self.register.init_option(
+            section="Telegram",
+            option="AllowedChatIDs",
+            dest="telegram_allowed_chat_ids",
+            default=ConfigDefaults.telegram_allowed_chat_ids,
+            getter="getidset",
+            comment="Telegram chat IDs allowed to talk to MusicBot. Leave empty to allow all chats.",
+        )
+        self.telegram_admin_user_ids: Set[int] = self.register.init_option(
+            section="Telegram",
+            option="AdminUserIDs",
+            dest="telegram_admin_user_ids",
+            default=ConfigDefaults.telegram_admin_user_ids,
+            getter="getidset",
+            comment="Telegram user IDs allowed to run playback-changing commands. Leave empty to allow every allowed chat user.",
+        )
+        self.telegram_default_guild_id: int = self.register.init_option(
+            section="Telegram",
+            option="DefaultGuildID",
+            dest="telegram_default_guild_id",
+            default=ConfigDefaults.telegram_default_guild_id,
+            getter="getint",
+            comment="Discord guild ID Telegram commands should control when multiple players are active. Use 0 to auto-select a single active player.",
+        )
+        self.telegram_default_voice_channel_id: int = self.register.init_option(
+            section="Telegram",
+            option="DefaultVoiceChannelID",
+            dest="telegram_default_voice_channel_id",
+            default=ConfigDefaults.telegram_default_voice_channel_id,
+            getter="getint",
+            comment="Discord voice/stage channel ID to join for /play when no player is active. Use 0 to require an existing player.",
+        )
+        self.telegram_poll_timeout: int = self.register.init_option(
+            section="Telegram",
+            option="PollTimeout",
+            dest="telegram_poll_timeout",
+            default=ConfigDefaults.telegram_poll_timeout,
+            getter="getint",
+            comment="Telegram getUpdates long-poll timeout in seconds.",
+        )
+
         self.owner_id: int = self.register.init_option(
             section="Permissions",
             option="OwnerID",
@@ -900,6 +957,9 @@ class Config:
         # Make the registry check for missing data in the INI file.
         self.register.update_missing_config()
 
+        optional_sections = {"Telegram"}
+        self.register.ini_missing_sections.difference_update(optional_sections)
+
         if self.register.ini_missing_sections:
             sections_str = ", ".join(
                 [f"[{s}]" for s in self.register.ini_missing_sections]
@@ -956,6 +1016,27 @@ class Config:
             )
 
         log.info("Using i18n: %s", self.i18n_file)
+
+        if self.telegram_enabled:
+            env_telegram_token = os.environ.get("MUSICBOT_TELEGRAM_TOKEN", "").strip()
+            if env_telegram_token:
+                self.telegram_token = env_telegram_token
+
+            if not self.telegram_token:
+                raise HelpfulError(
+                    "Telegram integration is enabled, but no Telegram token is configured.",
+                    "Set [Telegram] > Token in options.ini, or export MUSICBOT_TELEGRAM_TOKEN.",
+                    preface=self._confpreface2,
+                )
+
+            if self.telegram_poll_timeout < 1:
+                log.warning("Telegram PollTimeout must be at least 1 second. Using 1.")
+                self.telegram_poll_timeout = 1
+
+            if not self.telegram_allowed_chat_ids:
+                log.warning(
+                    "Telegram AllowedChatIDs is empty. MusicBot will accept commands from any Telegram chat that can reach this bot."
+                )
 
         if self.audio_cache_path:
             try:
@@ -1037,7 +1118,7 @@ class Config:
                 "Cookies are not recommended, may not be supported, and may totally break.\n"
                 "Copying cookies from your web-browser risks exposing personal data and \n"
                 "in the best case can result in your accounts being banned!\n\n"
-                "You have been warned!  Good Luck!  \U0001F596\n"
+                "You have been warned!  Good Luck!  \U0001f596\n"
             )
             # make sure the user sees this.
             time.sleep(3)
@@ -1243,6 +1324,14 @@ class ConfigDefaults:
 
     spotify_clientid: str = ""
     spotify_clientsecret: str = ""
+
+    telegram_enabled: bool = False
+    telegram_token: str = ""
+    telegram_allowed_chat_ids: Set[int] = set()
+    telegram_admin_user_ids: Set[int] = set()
+    telegram_default_guild_id: int = 0
+    telegram_default_voice_channel_id: int = 0
+    telegram_poll_timeout: int = 30
 
     command_prefix: str = "!"
     commands_via_mention: bool = True
