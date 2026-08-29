@@ -102,13 +102,17 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
 }
 
 export async function configureTelegramWebhook() {
-  if (!telegramEnabled() || !env.TELEGRAM_WEBHOOK_URL) return;
+  if (!telegramEnabled() || !env.TELEGRAM_WEBHOOK_URL || env.TELEGRAM_BOT_POLLING) return;
 
   await telegramApi('setWebhook', {
     url: env.TELEGRAM_WEBHOOK_URL,
     secret_token: env.TELEGRAM_WEBHOOK_SECRET,
     allowed_updates: ['message']
   });
+}
+
+async function deleteTelegramWebhook() {
+  await telegramApi('deleteWebhook', { drop_pending_updates: false });
 }
 
 async function pollTelegramOnce() {
@@ -138,5 +142,6 @@ export function startTelegramPolling() {
     }
   };
 
+  void deleteTelegramWebhook().catch((error) => console.error((error as Error).message));
   void loop();
 }

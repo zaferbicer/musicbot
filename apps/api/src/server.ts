@@ -39,8 +39,12 @@ app.use((error: Error, _req: express.Request, res: express.Response, _next: expr
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: corsOrigins, credentials: true } });
 await configureSocket(io);
-await configureTelegramWebhook();
-startTelegramPolling();
+try {
+  await configureTelegramWebhook();
+  startTelegramPolling();
+} catch (error) {
+  console.error(`Telegram bot setup failed: ${(error as Error).message}`);
+}
 
 server.listen(env.PORT, () => {
   console.log(`WatchParty API listening on :${env.PORT}`);
