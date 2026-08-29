@@ -19,7 +19,12 @@ const envSchema = z.object({
   TURN_URLS: z.string().optional(),
   TURN_USERNAME: z.string().optional(),
   TURN_CREDENTIAL: z.string().optional(),
-  TELEGRAM_BOT_TOKEN: z.string().optional()
+  TELEGRAM_BOT_TOKEN: z.string().optional(),
+  TELEGRAM_WEBHOOK_SECRET: z.string().default('change-me-telegram-webhook-secret'),
+  TELEGRAM_WEBHOOK_URL: z.string().url().optional(),
+  TELEGRAM_BOT_POLLING: z.enum(['true', 'false']).default('false').transform((value: string) => value === 'true'),
+  TELEGRAM_WEB_APP_URL: z.string().url().optional(),
+  TELEGRAM_START_MESSAGE: z.string().default('Merhaba {name}! Bot aktif. WatchParty odası oluşturmak veya katılmak için aşağıdaki butonu kullanabilirsin.')
 });
 
 export const env = envSchema.parse(process.env);

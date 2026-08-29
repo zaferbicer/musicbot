@@ -23,3 +23,12 @@ This repository now includes a production-oriented realtime watch-party scaffold
 2. Run `docker compose -f docker-compose.watchparty.yml --env-file .env up --build`.
 3. Put `infrastructure/nginx/watchparty.conf` in front of the stack for TLS termination and WebSocket upgrade headers.
 4. Scale API replicas behind Redis-backed Socket.io when traffic grows.
+
+## Telegram bot setup
+
+The API can make `https://t.me/Lpris_bot` respond immediately to `/start` when the production environment provides the bot token.
+
+1. Set `TELEGRAM_BOT_TOKEN` to the token from BotFather for `@Lpris_bot`.
+2. Set `TELEGRAM_WEBHOOK_SECRET` to a random secret and expose `TELEGRAM_WEBHOOK_URL` as `https://<domain>/api/telegram/webhook/<same-secret>`.
+3. Set `TELEGRAM_WEB_APP_URL` to the deployed frontend URL so `/start` returns a Mini App button.
+4. Redeploy the API. On boot it calls Telegram `setWebhook`; for local development set `TELEGRAM_BOT_POLLING=true` instead of using a webhook.

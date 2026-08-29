@@ -7,7 +7,9 @@ import { Server } from 'socket.io';
 import { corsOrigins, env } from './config/env.js';
 import authRoutes from './routes/auth.js';
 import roomRoutes from './routes/rooms.js';
+import telegramBotRoutes from './routes/telegramBot.js';
 import uploadRoutes from './routes/uploads.js';
+import { configureTelegramWebhook, startTelegramPolling } from './services/telegramBot.js';
 import { configureSocket } from './sockets/watchPartySocket.js';
 
 fs.mkdirSync(env.UPLOAD_DIR, { recursive: true });
@@ -22,6 +24,7 @@ app.get('/health', (_req, res) => res.json({ ok: true, service: 'watchparty-api'
 app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomRoutes);
 app.use('/api/uploads', uploadRoutes);
+app.use('/api/telegram', telegramBotRoutes);
 app.get('/api/rtc/ice', (_req, res) => {
   res.json({
     iceServers: env.TURN_URLS
@@ -36,6 +39,8 @@ app.use((error: Error, _req: express.Request, res: express.Response, _next: expr
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: corsOrigins, credentials: true } });
 await configureSocket(io);
+await configureTelegramWebhook();
+startTelegramPolling();
 
 server.listen(env.PORT, () => {
   console.log(`WatchParty API listening on :${env.PORT}`);
