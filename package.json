@@ -1,0 +1,22 @@
+{
+  "name": "rave-watch-party-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Realtime watch-party platform with Socket.io sync, WebRTC voice, Telegram Mini App support, PostgreSQL, and React.",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "echo \"Run API and web in separate terminals: npm run dev -w apps/api; npm run dev -w apps/web\"",
+    "build": "npm run build -w apps/api && npm run build -w apps/web",
+    "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
+    "lint": "npm run lint -w apps/api && npm run lint -w apps/web",
+    "start": "npm run start -w apps/api",
+    "telegram:bot": "node scripts/run-telegram-bot.mjs",
+    "telegram:check": "node scripts/run-telegram-bot.mjs --check"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
